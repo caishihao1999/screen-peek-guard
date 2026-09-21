@@ -1,0 +1,41 @@
+"""peeker V1: all tunable settings (Qt dimensions are device-independent pixels)."""
+import sys
+from pathlib import Path
+
+CAMERA_INDEX = 0
+FRAME_WIDTH = 640
+FRAME_HEIGHT = 360
+CAMERA_FPS = 30
+INFERENCE_FPS = 10
+MAX_FACES = 4
+MIN_OBSERVER_FACE_RATIO = 0.01
+MAX_YAW = 35
+MAX_PITCH = 25
+RISK_CONFIRM_TIME = 1.0
+SAFE_RESET_TIME = 0.5
+OWNER_AREA_WEIGHT = 0.7
+OWNER_CENTER_WEIGHT = 0.3
+OBSERVER_MATCH_IOU = 0.2
+MAX_SAMPLE_GAP = 0.35
+CAMERA_RETRY_SECONDS = 5
+MIN_DETECTION_CONFIDENCE = 0.5
+MIN_PRESENCE_CONFIDENCE = 0.5
+MIN_TRACKING_CONFIDENCE = 0.5
+ALERT_SIZE = 64
+ALERT_TOP_MARGIN = 28
+ALERT_MIN_OPACITY = 0.35
+ALERT_MAX_OPACITY = 1.0
+ALERT_ANIMATION_DURATION = 700
+ALERT_FADE_DURATION = 220
+LOG_MAX_BYTES = 256 * 1024
+LOG_BACKUP_COUNT = 2
+PREVIEW_WIDTH = 800
+PREVIEW_HEIGHT = 500
+PREVIEW_REFRESH_MS = 50
+
+
+def resource_path(relative: str) -> Path:
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / relative
+
+
+MODEL_PATH = resource_path("models/face_landmarker.task")

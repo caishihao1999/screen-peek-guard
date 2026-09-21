@@ -1,0 +1,4 @@
+-r requirements.txt
+PyInstaller==6.16.0
+# Python 3.11: setuptools' frozen pkg_resources hook imports this namespace.
+backports.tarfile==1.2.0
