@@ -7,3 +7,5 @@ dist/
 *.spec
 logs/
 build-output.log
+/nginx/runtime/
+/nginx/tls/

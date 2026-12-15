@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline' 'self'; connect-src blob: 'self'; object-src 'none'; base-uri 'none'">
+<title>Peeker · 屏幕防窥</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 14V5H13M27 5H36V14M4 26V35H13M27 35H36V26M5 20Q20 2 35 20Q20 38 5 20Z"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg> Peeker <small>屏幕防窥</small></div><span class="local">●　仅本机处理</span></header>
+<main>
+<section><div class="head"><h2>摄像头预览</h2><button id="hide" disabled>隐藏画面</button></div>
+<div class="stage">
+<video muted playsinline></video><canvas id="boxes"></canvas>
+<div id="idle"><canvas id="art" width="560" height="400"></canvas><strong>准备好后开始监测</strong><p>首次使用时，请允许浏览器访问摄像头</p></div>
+<div id="state" role="status">待机</div><button id="alert" hidden>◉　疑似有人看屏幕　×</button>
+</div>
+<div class="metrics"><div>人脸数量<b id="count">—</b></div><div>人体候选<b id="people">—</b></div><div>检测频率<b id="fps">—</b></div><div>推理耗时<b id="ms">—</b></div></div>
+</section>
+<aside><h2>监测设置</h2>
+<label for="device">摄像头</label><select id="device"><option value="">自动选择物理摄像头</option></select>
+<label for="delay">持续朝向屏幕 <output id="seconds"></output></label><input id="delay" type="range" min="0.4" max="3" step="0.1">
+<label class="row">YOLO 辅助检测<input id="body" type="checkbox"></label>
+<label class="row">显示检测框<input id="draw" type="checkbox"></label>
+<label class="row">声音提醒<input id="sound" type="checkbox"></label>
+<label class="row">桌面通知<input id="notify" type="checkbox"></label>
+<button id="start">▶　开始监测</button><button id="test">测试告警</button>
+<div id="note" role="status"></div>
+</aside>
+</main>
+<footer>黄框为人体候选，绿框为人脸。仅根据人脸和头部朝向估计风险，不录制或上传画面。请保持页面打开，浏览器可能限制后台监测。</footer>
+<script src="risk.js"></script>
+<script src="app.js"></script>
+</body></html>

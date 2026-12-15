@@ -37,7 +37,7 @@ class Tray(QSystemTrayIcon):
         self.monitoring_requested.emit(enabled)
 
     def set_status(self, text):
-        healthy = text == "camera started"
+        healthy = text == "camera started" or text.startswith("Face only")
         self.setIcon(self.normal_icon if healthy else self.disabled_icon)
         self.setToolTip(f"peeker\n{text}")
         self.status_action.setText(text)

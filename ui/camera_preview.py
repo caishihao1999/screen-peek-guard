@@ -15,17 +15,18 @@ class CameraPreview(QWidget):
         self.resize(config.PREVIEW_WIDTH, config.PREVIEW_HEIGHT)
         self.setMinimumSize(320, 240)
         self.image = QImage()
-        self.boxes = ()
+        self.boxes = self.bodies = ()
         self.message = "Starting camera…"
 
-    def set_frame(self, image, boxes):
+    def set_frame(self, image, boxes, bodies=()):
+        self.bodies = bodies
         self.image = image
         self.boxes = boxes
         self.update()
 
     def clear_frame(self, message="Starting camera…"):
         self.image = QImage()
-        self.boxes = ()
+        self.boxes = self.bodies = ()
         self.message = message
         self.update()
 
@@ -42,13 +43,18 @@ class CameraPreview(QWidget):
             width, height = self.image.width() * scale, self.image.height() * scale
             target = QRectF(viewport.center().x() - width / 2, viewport.center().y() - height / 2, width, height)
             painter.drawImage(target, self.image)
+            painter.setPen(QPen(QColor("#ffcc00"), 2))
+            for x1, y1, x2, y2 in self.bodies or ():
+                painter.drawRect(QRectF(target.x() + x1 * width, target.y() + y1 * height,
+                                        (x2-x1)*width, (y2-y1)*height))
             painter.setPen(QPen(QColor("#5ce5aa"), 2))
             for x1, y1, x2, y2 in self.boxes:
                 painter.drawRect(QRectF(target.x() + x1 * width, target.y() + y1 * height,
                                         (x2 - x1) * width, (y2 - y1) * height))
         painter.setPen(QColor("#aab6c5"))
         count = len(self.boxes)
-        text = f"{count} face{'s' if count != 1 else ''} detected" if not self.image.isNull() else ""
+        mode = f"People: {len(self.bodies)}" if self.bodies is not None else "Face only"
+        text = f"{mode}    |    {count} face{'s' if count != 1 else ''} detected" if not self.image.isNull() else ""
         painter.drawText(QRectF(12, self.height() - 34, self.width() - 24, 26), Qt.AlignmentFlag.AlignCenter, text)
 
     def closeEvent(self, event):

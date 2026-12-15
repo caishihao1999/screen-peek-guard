@@ -7,13 +7,14 @@ from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from PySide6.QtGui import QImage
 import config
 from detection.face_detector import FaceDetector
-from detection.risk_engine import RiskEngine, State
+from detection.dual import DualRisk
+from detection.body_worker import BodyWorker
 
 log = logging.getLogger("peeker")
 
 
 class CameraWorker(QObject):
-    alert_changed = Signal(bool, int, int)  # visible, monitoring generation, episode
+    alert_changed = Signal(int, int, int)  # severity, monitoring generation, episode
     status_changed = Signal(str, int)
     monitoring_error = Signal(str)
     finished = Signal()
@@ -23,7 +24,9 @@ class CameraWorker(QObject):
         self.timer = None
         self.camera = None
         self.detector = None
-        self.engine = RiskEngine()
+        self.engine = DualRisk()
+        self.body = BodyWorker() if config.BODY_ENABLED else None
+        self.level = 0
         self.enabled = False
         self.generation = 0
         self.episode = 0
@@ -67,9 +70,12 @@ class CameraWorker(QObject):
         self.generation = generation
         self.enabled = enabled
         self.engine.reset()
+        self.level = 0
+        if self.body:
+            self.body.reset()
         self.clear_preview()
         self.last_status = None
-        self.alert_changed.emit(False, self.generation, self.episode)
+        self.alert_changed.emit(0, self.generation, self.episode)
         self.timer.stop()
         if enabled:
             self.next_retry = self.next_inference = 0
@@ -84,7 +90,7 @@ class CameraWorker(QObject):
         if generation == self.generation and episode == self.episode:
             self.engine.dismiss()
             log.info("risk dismissed")
-            self.alert_changed.emit(False, self.generation, self.episode)
+            self.alert_changed.emit(0, self.generation, self.episode)
 
     def release_camera(self):
         if self.camera is not None:
@@ -94,8 +100,11 @@ class CameraWorker(QObject):
     def unavailable(self, message):
         self.clear_preview()
         self.release_camera()
-        self.engine.interrupt()
-        self.alert_changed.emit(False, self.generation, self.episode)
+        self.engine.reset()
+        self.level = 0
+        if self.body:
+            self.body.reset()
+        self.alert_changed.emit(0, self.generation, self.episode)
         self.status(message)
         self.monitoring_error.emit(message)
         self.next_retry = time.monotonic() + config.CAMERA_RETRY_SECONDS
@@ -137,21 +146,23 @@ class CameraWorker(QObject):
                     frame = cv2.resize(frame, (round(width * scale), round(height * scale)),
                                        interpolation=cv2.INTER_AREA)
                 faces = self.detector.detect(frame, now)
+                if self.body:
+                    self.body.poll(frame, faces, now, self.engine)
+                    if self.body.failed:
+                        self.status("Face only - body unavailable")
                 if self.preview_enabled:
                     height, width = frame.shape[:2]
                     # Own the bytes before OpenCV's frame leaves this iteration.
                     image = QImage(frame.data, width, height, frame.strides[0],
                                    QImage.Format.Format_BGR888).copy()
                     with self.preview_lock:
-                        self.preview_frame = (image, tuple(face.bbox for face in faces), self.generation)
-                before = self.engine.state
-                after = self.engine.update(faces, now)
-                if after == State.RISK_ALERT and before in (State.SAFE, State.PENDING_RISK):
+                        self.preview_frame = (image, tuple(face.bbox for face in faces), self.body.boxes if self.body and not self.body.failed else None, self.generation)
+                visible = self.engine.update(faces, now)
+                if self.level != self.engine.level:
+                    self.level = self.engine.level
                     self.episode += 1
-                    log.info("risk episode started")
-                if after == State.SAFE and before == State.PENDING_SAFE:
-                    log.info("risk episode ended")
-                self.alert_changed.emit(self.engine.alert_visible, self.generation, self.episode)
+                    log.info("risk level %s", self.level)
+                self.alert_changed.emit(visible, self.generation, self.episode)
                 self.next_inference = now + 1 / config.INFERENCE_FPS
         except Exception as error:
             # Do not log exception payloads, frames or landmark data.
@@ -175,6 +186,8 @@ class CameraWorker(QObject):
             self.release_camera()
         finally:
             try:
+                if self.body:
+                    self.body.close()
                 if self.detector is not None:
                     self.detector.close()
                     self.detector = None

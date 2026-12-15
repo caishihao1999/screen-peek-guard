@@ -1,4 +1,24 @@
-# peeker
+# screen-peek-guard
+
+本项目基于 [silhovette/peeker](https://github.com/silhovette/peeker) 开发。通过本机摄像头检测旁观者，依据人脸大小和头部朝向估计风险，不能确认实际视线。画面在本机处理。
+
+## 运行与构建
+
+在仓库根目录执行以下命令。生成文件位于 `dist/`，不随源码提交。
+
+| 版本 | 使用方式 |
+| --- | --- |
+| Windows 轻量版 | PowerShell 7 运行 `pwsh -File windows/build.ps1`，生成 `PeekerLite.exe`。构建需要 Node.js、Visual Studio C++ x64 工具及 Windows SDK，首次构建下载 WebView2 SDK。运行需要 WebView2 Runtime。 |
+| 网页版 | `node web/serve.cjs` 启动本地服务，或 `node web/build.cjs` 生成独立的 `Peeker.html`。详见 [网页说明](web/README.md)。 |
+| Python 版 | 使用 Python 3.11 安装 `requirements.txt` 后运行 `python main.py`。默认仅检测人脸，摄像头编号在 `config.py` 中设置。详见 [可选人体检测说明](BODY_PROBE.md)。 |
+
+网页版和轻量版默认启用 YOLO 辅助定位，再局部检测人脸。黄色框只表示候选区域，不能单独触发窥屏告警。测试命令为 `node web/test.cjs` 和 `python -m unittest discover -s tests`。
+
+`nginx/` 中的部署示例使用特定的内网地址、网段和路径，使用前请按实际环境调整。证书、私钥和 Nginx 运行目录不在仓库中。
+
+## 上游 Peeker 原始说明
+
+以下内容记录上游 Python 版本，其发布包名称和默认配置可能与当前项目不同。
 
 A Windows tray app that uses your webcam to detect nearby faces facing your screen. When an observer meets the detection conditions for one second, a small eye appears at the top of your primary display with a soft breathing animation. Click the eye to dismiss it for the current episode.
 

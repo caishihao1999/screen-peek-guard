@@ -102,9 +102,9 @@ class Controller(QObject):
     def refresh_preview(self):
         frame = self.worker.take_preview()
         if frame is not None and self.enabled and self.preview.isVisible():
-            image, boxes, generation = frame
+            image, boxes, bodies, generation = frame
             if generation == self.generation:
-                self.preview.set_frame(image, boxes)
+                self.preview.set_frame(image, boxes, bodies)
 
     @Slot(bool)
     def set_monitoring(self, enabled):
@@ -117,13 +117,13 @@ class Controller(QObject):
         self.preview.clear_frame("Starting camera…" if enabled else "Monitoring is off")
         self.monitoring.emit(enabled, self.generation)
 
-    @Slot(bool, int, int)
+    @Slot(int, int, int)
     def on_alert(self, visible, generation, episode):
         if self.closing or generation != self.generation or not self.enabled:
             return
         self.episode = episode
         if visible and self.dismissed_key != (generation, episode):
-            self.overlay.show_alert()
+            self.overlay.show_alert(visible)
         elif self.overlay.wanted:
             self.overlay.hide_alert()
 

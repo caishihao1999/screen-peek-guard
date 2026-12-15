@@ -18,7 +18,10 @@ class AlertOverlay(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setFixedSize(config.ALERT_SIZE, config.ALERT_SIZE)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.renderer = QSvgRenderer(str(config.resource_path("assets/alert_eye.svg")), self)
+        svg = config.resource_path("assets/alert_eye.svg").read_bytes()
+        self.renderers = {level: QSvgRenderer(svg.replace(b"#edf2f7", color), self)
+                          for level, color in ((1, b"#ffcc00"), (2, b"#ff3434"))}
+        self.renderer = self.renderers[1]
         # Small almond-shaped window region: transparent corners pass clicks through.
         path = QPainterPath()
         s = config.ALERT_SIZE / 64
@@ -50,7 +53,10 @@ class AlertOverlay(QWidget):
             rect = screen.geometry()
             self.move(rect.x() + (rect.width() - self.width()) // 2, rect.y() + config.ALERT_TOP_MARGIN)
 
-    def show_alert(self):
+    def show_alert(self, level=2):
+        if self.renderer != self.renderers[level]:
+            self.renderer = self.renderers[level]
+            self.update()
         if self.wanted:
             return
         self.wanted = True
