@@ -41,7 +41,7 @@ self.onmessage=async({data})=>{
       try{output=await supplement(frame,faces,t,parse)}
       catch(e){enabled=false;output.warning=String(e)}
     }
-    postMessage({...output,ms:Math.round(performance.now()-t)})
+    postMessage({...output,frame,ms:Math.round(performance.now()-t)},[frame])
   }catch(e){postMessage({error:String(e)})}
   finally{frame?.close()}
 }

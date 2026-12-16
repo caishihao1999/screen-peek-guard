@@ -16,6 +16,6 @@ for(const file of ['worker.js','vendor/body.js','vendor/ort.wasm.min.js','vendor
 const html=read('panel.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
   .replace('<script src="risk.js"></script>',()=>'<script>const packed='+JSON.stringify(pack)+';\n'+read('risk.js')+'</script>')
   .replace('<script src="app.js"></script>',()=>'<script>'+read('app.js')+'</script>')
-  .replace('</body>',()=>'<script>const notices='+noticeJSON+';\n'+read('bridge.js')+'</script></body>')
+  .replace('</body>',()=>'<script>const notices='+noticeJSON+';\n'+read('bridge.js')+'\n'+read('photos.js')+'</script></body>')
 fs.mkdirSync('../../build/native',{recursive:true})
 fs.writeFileSync('../../build/native/page.html',html)

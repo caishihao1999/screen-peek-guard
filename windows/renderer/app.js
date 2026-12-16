@@ -150,7 +150,7 @@ async function start(){
       }catch{if(id===run)stop('摄像头画面不可用，请重新启动。')}
     }
     worker.onmessage=({data})=>{
-      if(id!==run)return
+      if(id!==run){data.frame?.close();return}
       if(data.next){tick();return}
       if(data.error){stop('模型运行失败：'+data.error);return}
       const now=performance.now()
@@ -161,9 +161,8 @@ async function start(){
         $('start').textContent='■　停止监测';$('hide').disabled=false
         tick();return
       }
-      const next=risk.update(data.faces,now,delay.value*1000)
-      if(next&&!active)alarm(false)
-      active=next;display();paint(data.faces,data.people)
+      try{evaluateFrame(data.faces,now,data.frame)}finally{data.frame.close()}
+      paint(data.faces,data.people)
       $('people').textContent=data.people?.length??'—'
       $('count').textContent=data.faces.length;$('ms').textContent=data.ms+' ms'
       total++
@@ -176,6 +175,17 @@ async function start(){
   }
 }
 device.onchange=()=>{pref('device',device.value);if(stream){stop();start()}}
+function evaluateFrame(faces,now,frame){
+  const duration=delay.value*1000
+  const next=risk.update(faces,now,duration),trigger=next&&!active
+  active=next;display()
+  if(trigger){
+    const saved=captureEnabled&&capturePhoto(frame,risk.tracks.filter(f=>now-f.since>=duration))
+    if(saved)saved.catch(photoError)
+    alarm(false)
+    return saved
+  }
+}
 $('start').onclick=()=>stream||starting?stop():start()
 $('hide').onclick=()=>{
   video.hidden=!video.hidden;$('boxes').width=0

@@ -50,12 +50,17 @@ function contains(box,face){
   return box.x<x&&x<box.r&&box.y<y&&y<box.b
 }
 async function supplement(frame,faces,t,parse){
-  if(t-last>=350){
+  const refresh=t-last>=350
+  if(refresh){
     last=t
     people=await candidates(frame)
+  }
+  // Recheck previously found faces on this frame before counting watch time.
+  if(refresh||extra.length){
+    const regions=refresh?people:people.filter(p=>extra.some(f=>contains(p,f)))
     extra=[]
     const {width:w,height:h}=frame
-    for(const p of people){
+    for(const p of regions){
       if(faces.some(f=>contains(p,f)))continue
       const side=Math.min(w,h,Math.max(56,1.22*(p.r-p.x)*w,.65*(p.b-p.y)*h))
       const x=Math.max(0,Math.min(w-side,(p.x+p.r)*w/2-side/2))

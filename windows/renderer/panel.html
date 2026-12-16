@@ -23,13 +23,27 @@
 <label class="row">显示检测框<input id="draw" type="checkbox"></label>
 <label class="row">声音提醒<input id="sound" type="checkbox"></label>
 <label class="row">桌面通知<input id="notify" type="checkbox"></label>
+<label class="row">自动保存告警图片<input id="capture" type="checkbox" disabled></label>
+<div class="tools"><input id="folder" readonly placeholder="尚未选择保存目录" aria-label="保存目录"><button id="choose">选择</button></div>
+<div class="tools"><button id="openFolder">打开文件夹</button><button id="history">历史记录 · 0</button></div>
 <button id="start">▶　开始监测</button><button id="test">测试告警</button>
 <div id="note" role="status"></div>
 </aside>
 </main>
-<footer>黄框为人体候选，绿框为人脸。仅根据人脸和头部朝向估计风险，不录制或上传画面。关闭窗口后继续在托盘运行，右键托盘图标可退出。 <button id="about">关于与第三方许可</button></footer>
+<div id="photoError" role="alert" hidden></div>
+<footer>黄框为人体候选，绿框为人脸。风险根据人脸和头部朝向估计。关闭窗口后继续在托盘运行。<br>开启抓拍后，完整摄像头照片保存在所选目录，直至手动删除。软件不会上传照片。请遵守办公场所隐私规定。 <button id="about">关于与第三方许可</button></footer>
+<dialog id="album" aria-label="告警历史记录">
+  <div class="head"><button id="back">← 返回监测</button><h2>告警历史记录</h2><span id="amount"></span></div>
+  <div class="tools"><select id="dates" aria-label="筛选日期"></select><button id="refresh">刷新</button><button id="browse">打开文件夹</button><button id="clearAll" class="danger">清空全部</button></div>
+  <p id="location"></p><div id="gallery"></div><button id="more">加载更多</button>
+</dialog>
+<dialog id="viewer" aria-label="原图预览">
+  <div class="head"><strong id="stamp"></strong><span id="position"></span><button id="closeImage">关闭 ×</button></div>
+  <div class="tools"><button id="prev" aria-label="上一张">❮</button><div id="viewport"><img id="original" alt="正在读取图片"></div><button id="next" aria-label="下一张">❯</button></div>
+  <div class="tools"><button id="larger">放大</button><button id="smaller">缩小</button><button id="resetZoom">还原</button><button id="locate">打开所在位置</button><button id="remove" class="danger">删除图片</button></div>
+</dialog>
 <dialog id="credits" aria-labelledby="aboutTitle">
-  <div class="head"><h2 id="aboutTitle">关于 Peeker Lite</h2><form method="dialog"><button>关闭</button></form></div>
+  <div class="head"><h2 id="aboutTitle">关于 Peeker Lite 1.0.0.1</h2><form method="dialog"><button>关闭</button></form></div>
   <p>由 caishihao1999 维护 · 感谢 silhovette 的 Peeker 项目</p>
   <select id="noticeName" aria-label="第三方许可文件"></select>
   <pre id="noticeText" tabindex="0"></pre>

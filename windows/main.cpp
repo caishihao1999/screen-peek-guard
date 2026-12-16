@@ -13,6 +13,7 @@ NOTIFYICONDATA tray{};
 ComPtr<ICoreWebView2Controller> controller;
 ComPtr<ICoreWebView2> web;
 bool testing=false;
+#include "photos.h"
 constexpr auto origin=L"https://peeker.invalid/";
 constexpr UINT TRAY=WM_APP+1;
 void quit(int code){
@@ -49,6 +50,15 @@ LRESULT CALLBACK EyeProc(HWND w,UINT m,WPARAM a,LPARAM b){
     return DefWindowProc(w,m,a,b);
 }
 LRESULT CALLBACK Proc(HWND w,UINT m,WPARAM a,LPARAM b){
+    if(m==photos::reply){
+        unique_ptr<wstring> msg((wstring*)b);
+        if(web)web->PostWebMessageAsString(msg->c_str());
+        return 0;
+    }
+    if(m==photos::pick){
+        unique_ptr<photos::Job> job((photos::Job*)b);
+        photos::choose(move(*job));return 0;
+    }
     if(m==WM_SIZE){if(a!=SIZE_MINIMIZED)resize();return 0;}
     if(m==WM_CLOSE){ShowWindow(w,SW_HIDE);return 0;}
     if(m==TRAY){
@@ -57,6 +67,8 @@ LRESULT CALLBACK Proc(HWND w,UINT m,WPARAM a,LPARAM b){
             auto menu=CreatePopupMenu();
             AppendMenu(menu,0,1,L"打开 Peeker");
             AppendMenu(menu,0,2,L"开始 / 停止监测");
+            AppendMenu(menu,0,5,L"告警历史记录");
+            AppendMenu(menu,0,6,L"打开抓拍文件夹");
             AppendMenu(menu,0,4,L"关于 Peeker Lite 和第三方许可");
             AppendMenu(menu,0,3,L"退出");
             POINT p;GetCursorPos(&p);SetForegroundWindow(w);
@@ -64,6 +76,8 @@ LRESULT CALLBACK Proc(HWND w,UINT m,WPARAM a,LPARAM b){
             DestroyMenu(menu);
             if(id==1)show();
             if(id==2&&web)web->PostWebMessageAsString(L"toggle");
+            if(id==5&&web){show();web->PostWebMessageAsString(L"history");}
+            if(id==6&&web)web->PostWebMessageAsString(L"folder");
             if(id==4){show();if(web)web->PostWebMessageAsString(L"about");}
             if(id==3)quit(0);
         }
@@ -103,6 +117,7 @@ void setup(ICoreWebView2Environment* env){
         [](auto*,ICoreWebView2WebMessageReceivedEventArgs* a)->HRESULT{
             LPWSTR str=nullptr;if(FAILED(a->TryGetWebMessageAsString(&str)))return S_OK;
             wstring msg(str);CoTaskMemFree(str);
+            if(msg.rfind(L"photo:",0)==0)photos::request(msg);
             if(msg==L"alert"){
                 SetWindowPos(eye,HWND_TOPMOST,(GetSystemMetrics(SM_CXSCREEN)-64)/2,28,64,32,SWP_NOACTIVATE|SWP_SHOWWINDOW);
                 SetTimer(eye,1,40,nullptr);
@@ -115,6 +130,8 @@ void setup(ICoreWebView2Environment* env){
                 Shell_NotifyIcon(NIM_MODIFY,&tray);
             }
             if(testing){
+                if(msg.rfind(L"fail:",0)==0)
+                    wofstream(photos::store.config.parent_path()/L"test.log")<<msg;
                 if(msg==L"ready")web->ExecuteScript(L"selfTest().catch(e=>send('fail:'+e))",nullptr);
                 if(msg==L"pass")quit(IsWindowVisible(eye)?0:4);
                 if(msg.find(L"fail:")==0)quit(2);
@@ -145,6 +162,12 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR cmd,int){
     if(!testing)show();else SetTimer(app,42,45000,nullptr);
     wchar_t folder[MAX_PATH];SHGetFolderPath(nullptr,CSIDL_LOCAL_APPDATA,nullptr,0,folder);
     wstring profile=wstring(folder)+(testing?L"\\PeekerLite\\Test":L"\\PeekerLite\\WebView");
+    auto config=filesystem::path(profile).parent_path();
+    if(testing)config=filesystem::temp_directory_path()/(L"Peeker 抓拍 "+to_wstring(GetTickCount64()));
+    error_code ec;
+    filesystem::create_directories(config,ec);
+    if(testing&&(ec||!filesystem::is_empty(config)))return 6;
+    photos::start(config);
     HRESULT hr=CreateCoreWebView2EnvironmentWithOptions(nullptr,profile.c_str(),nullptr,
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
         [](HRESULT result,ICoreWebView2Environment* env)->HRESULT{
@@ -158,5 +181,11 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR cmd,int){
         }).Get());
     if(FAILED(hr))error(L"需要 Microsoft Edge WebView2 Runtime。");
     MSG msg{};while(GetMessage(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessage(&msg);}
+    photos::stop();
+    if(testing){
+        filesystem::remove(config/L"capture.dat",ec);
+        if(!msg.wParam)filesystem::remove(config/L"test.log",ec);
+        filesystem::remove(config,ec);
+    }
     web.Reset();controller.Reset();CloseHandle(guard);CoUninitialize();return (int)msg.wParam;
 }

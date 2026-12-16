@@ -40,13 +40,18 @@ async function selfTest(){
     if(data.warning||data.error)return send('fail:'+(data.warning||data.error))
     if(data.ready){
       const image=new OffscreenCanvas(640,360)
-      image.getContext('2d').fillRect(0,0,640,360)
+      const ctx=image.getContext('2d')
+      ctx.fillRect(0,0,640,360)
+      ctx.fillStyle='blue';ctx.fillRect(0,300,60,60)
       const frame=image.transferToImageBitmap()
       w.postMessage({frame},[frame])
     }else if(Array.isArray(data.faces)&&Array.isArray(data.people)){
       w.terminate()
-      $('test').click()
-      setTimeout(()=>send(shown?'pass':'fail:overlay'),250)
+      testPhotos(data.frame).then(()=>{
+        data.frame.close()
+        $('test').click()
+        setTimeout(()=>send(shown?'pass':'fail:overlay'),250)
+      }).catch(e=>send('fail:'+e))
     }
   }
   w.postMessage({urls,body:true})
