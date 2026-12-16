@@ -16,3 +16,8 @@ label{margin:21px 0 8px;font-size:14px}input{accent-color:var(--mint);cursor:poi
 .row{margin:0;padding:13px 0;border-top:1px solid #263843}input[type=checkbox]{appearance:none;background:#40515f;width:36px;height:21px;border-radius:16px;padding:3px;margin:0}input:checked{background:var(--mint)}input[type=checkbox]:before{content:"";display:block;width:15px;height:15px;border-radius:50%;background:#fff}input:checked:before{transform:translateX(15px);background:#103039}
 #start{margin:16px 0 10px;background:var(--mint);color:#062820;font-weight:bold}#note:not(:empty){padding-top:12px;color:#f6cb80}footer{margin:22px 0 32px;text-align:center}
 @media(max-width:850px){main{grid-template-columns:1fr}section,aside{padding:16px}small{display:none}.stage{min-height:270px}header{padding:16px 0}}
+#about{width:auto;background:none;border:none;color:var(--mint);padding:4px 6px}
+#credits{width:min(760px,94vw);color:#eef6fa;background:#111d27;border:1px solid #3b535f;border-radius:16px;padding:22px}
+#credits::backdrop{background:#030d16bc}
+#credits button{padding:6px 14px}
+#noticeText{height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;color:#d5e4eb}

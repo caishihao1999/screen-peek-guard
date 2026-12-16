@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),video=document.querySelector('video')
 const risk=new Risk(),title=document.title,urls={}
-let stream,worker,run=0,audio,toast,active=false,testTimer,starting=false
+let stream,worker,run=0,audio,active=false,testTimer,starting=false
 function pref(key,value){
   try{
     if(value===undefined)return localStorage.getItem('peeker.'+key)
@@ -15,26 +15,9 @@ const delay=$('delay'),device=$('device')
 delay.value=pref('delay')||.8
 delay.oninput=()=>{$('seconds').textContent=Number(delay.value).toFixed(1)+' 秒';pref('delay',delay.value)}
 delay.oninput()
-for(const k of ['draw','sound','notify']){
+for(const k of ['draw','sound']){
   $(k).checked=pref(k)==='true'||(k==='draw'&&pref(k)===null)
   $(k).onchange=()=>pref(k,$(k).checked)
-}
-const allowed=()=>window.Notification&&Notification.permission==='granted'
-if(!allowed())$('notify').checked=false
-$('notify').onchange=async()=>{
-  const el=$('notify')
-  info('')
-  if(el.checked){
-    el.disabled=true
-    try{
-      if(window.Notification&&isSecureContext)await Notification.requestPermission()
-    }catch{}
-    el.checked=!!allowed()
-    el.disabled=false
-    if(!el.checked)info(location.protocol==='file:'?'浏览器未允许本地文件通知。请通过 localhost 或 HTTPS 打开，再授权通知。':'请在浏览器的网站设置中允许通知，并检查系统通知权限。')
-    else info('已获得权限。点击“测试告警”检查系统通知。')
-  }else toast?.close()
-  pref('notify',el.checked)
 }
 function unlock(){
   if(!$('sound').checked)return
@@ -51,18 +34,7 @@ function alarm(test){
     tone.connect(gain).connect(audio.destination)
     tone.start();tone.stop(audio.currentTime+.42)
   }
-  if($('notify').checked){
-    try{
-      if(!allowed())throw Error()
-      toast?.close()
-      const n=new Notification(test?'Peeker · 测试告警':'Peeker · 屏幕提醒',
-        {body:test?'此通知用于验证系统提醒。':'检测到另一张脸持续朝向屏幕。',tag:'peeker-alert',silent:true})
-      toast=n
-      n.onclick=()=>{window.focus();n.close()}
-      n.onerror=()=>info('系统通知发送失败，请检查浏览器权限和系统设置。')
-      setTimeout(()=>n.close(),8000)
-    }catch{info('桌面通知不可用，请重新授权。')}
-  }
+  if($('notify').checked)send(test?'testNotice':'notice')
 }
 function display(){
   const show=active||!!testTimer
@@ -78,10 +50,9 @@ $('test').onclick=()=>{
 }
 $('alert').onclick=()=>{
   if(active)risk.dismissed=true
-  active=false;clearTimeout(testTimer);testTimer=null;toast?.close();display()
+  active=false;clearTimeout(testTimer);testTimer=null;display()
 }
 async function asset(file,mime='text/javascript'){
-  if(typeof packed==='undefined')return new URL(file,location.href).href
   const bytes=Uint8Array.from(atob(packed[file]),c=>c.charCodeAt(0))
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const blob=new Blob([await new Response(stream).arrayBuffer()],{type:mime})
@@ -116,7 +87,7 @@ function stop(msg=''){
   $('idle').hidden=false;$('state').className='';$('state').textContent='待机'
   $('start').textContent='▶　开始监测';device.disabled=false
   for(const k of ['count','people','fps','ms'])$(k).textContent='—'
-  risk.reset();active=false;starting=false;toast?.close();display();info(msg)
+  risk.reset();active=false;starting=false;display();info(msg)
 }
 function paint(faces,people){
   const c=$('boxes'),w=c.width=video.videoWidth,h=c.height=video.videoHeight
@@ -142,7 +113,7 @@ async function start(){
   starting=true;device.disabled=true;info('');$('state').textContent='正在初始化'
   $('start').textContent='取消启动'
   try{
-    if(!navigator.mediaDevices)throw Error('请使用安全的浏览器环境')
+    if(!navigator.mediaDevices)throw Error('请检查 WebView2 和摄像头权限')
     await resources()
     if(id!==run)return
     const auto=await cameras()
@@ -201,7 +172,7 @@ async function start(){
     }
     worker.postMessage({urls,body:body.checked})
   }catch(e){
-    if(id===run)stop(({NotAllowedError:'摄像头权限被拒绝，请在浏览器设置中允许访问。',NotReadableError:'摄像头被占用，请先退出桌面版 Peeker。',NotFoundError:'没有可用的摄像头。'})[e.name]||e.message)
+    if(id===run)stop(({NotAllowedError:'摄像头权限被拒绝，请允许 Peeker Lite 访问摄像头。',NotReadableError:'摄像头被占用，请关闭其他使用摄像头的程序。',NotFoundError:'没有可用的摄像头。'})[e.name]||e.message)
   }
 }
 device.onchange=()=>{pref('device',device.value);if(stream){stop();start()}}

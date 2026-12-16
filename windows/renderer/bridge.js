@@ -1,5 +1,16 @@
 const host=window.chrome.webview
 const send=s=>host.postMessage(s)
+const credits=$('credits'), chooser=$('noticeName')
+for(const name of Object.keys(notices))chooser.add(new Option(name,name))
+chooser.onchange=()=>{
+  $('noticeText').textContent=notices[chooser.value]
+  $('noticeText').scrollTop=0
+}
+$('about').onclick=()=>{
+  chooser.selectedIndex=0
+  chooser.onchange()
+  credits.showModal()
+}
 let shown=false
 new MutationObserver(()=>{
   const show=!$('alert').hidden
@@ -7,19 +18,20 @@ new MutationObserver(()=>{
 }).observe($('alert'),{attributes:true,attributeFilter:['hidden']})
 $('notify').checked=pref('nativeNotify')==='true'
 $('notify').onchange=()=>pref('nativeNotify',$('notify').checked)
-const originalAlarm=alarm
-alarm=test=>{
-  const checked=$('notify').checked
-  if(checked)send(test?'testNotice':'notice')
-  $('notify').checked=false
-  try{originalAlarm(test)}finally{$('notify').checked=checked}
-}
 host.addEventListener('message',({data})=>{
+  if(data==='about')$('about').click()
   if(data==='dismiss')$('alert').click()
   if(data==='toggle')$('start').click()
 })
-document.querySelector('footer').textContent='关闭窗口后继续在托盘运行，右键托盘图标可退出。画面仅在本机处理。'
 async function selfTest(){
+  $('about').click()
+  if(!credits.open||chooser.length!==7)throw Error('Missing notices')
+  for(const option of chooser.options){
+    chooser.value=option.value
+    chooser.onchange()
+    if(!$('noticeText').textContent.trim())throw Error('Empty notice')
+  }
+  credits.close()
   body.checked=true
   await resources()
   const w=new Worker(urls.worker)

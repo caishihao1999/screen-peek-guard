@@ -57,12 +57,14 @@ LRESULT CALLBACK Proc(HWND w,UINT m,WPARAM a,LPARAM b){
             auto menu=CreatePopupMenu();
             AppendMenu(menu,0,1,L"打开 Peeker");
             AppendMenu(menu,0,2,L"开始 / 停止监测");
+            AppendMenu(menu,0,4,L"关于 Peeker Lite 和第三方许可");
             AppendMenu(menu,0,3,L"退出");
             POINT p;GetCursorPos(&p);SetForegroundWindow(w);
             int id=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,w,nullptr);
             DestroyMenu(menu);
             if(id==1)show();
             if(id==2&&web)web->PostWebMessageAsString(L"toggle");
+            if(id==4){show();if(web)web->PostWebMessageAsString(L"about");}
             if(id==3)quit(0);
         }
         return 0;

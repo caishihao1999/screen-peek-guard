@@ -1,11 +1,4 @@
 .venv/
 .tools/
-__pycache__/
-*.pyc
 build/
 dist/
-*.spec
-logs/
-build-output.log
-/nginx/runtime/
-/nginx/tls/
