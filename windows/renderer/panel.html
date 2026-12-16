@@ -8,17 +8,23 @@
 <body>
 <header><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 14V5H13M27 5H36V14M4 26V35H13M27 35H36V26M5 20Q20 2 35 20Q20 38 5 20Z"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg> Peeker <small>屏幕防窥</small></div><span class="local">●　仅本机处理</span></header>
 <main>
-<section><div class="head"><h2>摄像头预览</h2><button id="hide" disabled>隐藏画面</button></div>
+<section><div class="head previewHead"><h2>摄像头预览</h2><button id="pickOwner" disabled>指定本人</button><button id="hide" disabled>隐藏画面</button></div>
 <div class="stage">
 <video muted playsinline></video><canvas id="boxes"></canvas>
 <div id="idle"><canvas id="art" width="560" height="400"></canvas><strong>准备好后开始监测</strong><p>首次使用时，请允许 Peeker Lite 访问摄像头</p></div>
-<div id="state" role="status">待机</div><button id="alert" hidden>◉　疑似有人看屏幕　×</button>
+<div id="state" role="status">待机</div><div id="ownerBadge" hidden></div><button id="alert" hidden>◉　疑似有人看屏幕　×</button>
 </div>
+<div id="ownerHint" role="status" hidden></div>
 <div class="metrics"><div>人脸数量<b id="count">—</b></div><div>人体候选<b id="people">—</b></div><div>检测频率<b id="fps">—</b></div><div>推理耗时<b id="ms">—</b></div></div>
 </section>
 <aside><h2>监测设置</h2>
 <label for="device">摄像头</label><select id="device"><option value="">自动选择物理摄像头</option></select>
 <label for="delay">持续朝向屏幕 <output id="seconds"></output></label><input id="delay" type="range" min="0.4" max="3" step="0.1">
+<div class="tracking">
+  <div class="head"><strong>本人跟踪</strong><span id="ownerSource"></span></div>
+  <div id="ownerState">待机</div>
+  <div class="tools"><button id="manual" disabled>手动指定</button><button id="relock" disabled>重新锁定</button></div>
+</div>
 <label class="row">YOLO 辅助检测<input id="body" type="checkbox"></label>
 <label class="row">显示检测框<input id="draw" type="checkbox"></label>
 <label class="row">声音提醒<input id="sound" type="checkbox"></label>
@@ -43,7 +49,7 @@
   <div class="tools"><button id="larger">放大</button><button id="smaller">缩小</button><button id="resetZoom">还原</button><button id="locate">打开所在位置</button><button id="remove" class="danger">删除图片</button></div>
 </dialog>
 <dialog id="credits" aria-labelledby="aboutTitle">
-  <div class="head"><h2 id="aboutTitle">关于 Peeker Lite 1.0.0.1</h2><form method="dialog"><button>关闭</button></form></div>
+  <div class="head"><h2 id="aboutTitle">关于 Peeker Lite 1.0.0.2</h2><form method="dialog"><button>关闭</button></form></div>
   <p>由 caishihao1999 维护 · 感谢 silhovette 的 Peeker 项目</p>
   <select id="noticeName" aria-label="第三方许可文件"></select>
   <pre id="noticeText" tabindex="0"></pre>

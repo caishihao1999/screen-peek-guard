@@ -221,6 +221,7 @@ async function testPhotos(frame){
     if(t===800)faces.push(face(.85))
     return evaluateFrame(faces,t,frame)
   }
+  for(let t=-2100;t<0;t+=100)expect(!step(t,false),'lock')
   for(let t=0;t<800;t+=100)expect(!step(t),'early')
   const first=await step(800)
   expect(first&&records.length===1,'first')

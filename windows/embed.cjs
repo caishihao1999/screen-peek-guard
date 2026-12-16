@@ -14,7 +14,7 @@ const pack={}
 for(const file of ['worker.js','vendor/body.js','vendor/ort.wasm.min.js','vendor/ort-wasm-simd.wasm','vendor/person.onnx','vendor/vision_bundle.mjs','vendor/vision_wasm_internal.js','vendor/vision_wasm_internal.wasm','vendor/face_landmarker.task'])
   pack[file]=z.gzipSync(fs.readFileSync(file)).toString('base64')
 const html=read('panel.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
-  .replace('<script src="risk.js"></script>',()=>'<script>const packed='+JSON.stringify(pack)+';\n'+read('risk.js')+'</script>')
+  .replace('<script src="risk.js"></script>',()=>'<script>const packed='+JSON.stringify(pack)+';\n'+read('owner-tracker.js')+'\n'+read('risk.js')+'</script>')
   .replace('<script src="app.js"></script>',()=>'<script>'+read('app.js')+'</script>')
   .replace('</body>',()=>'<script>const notices='+noticeJSON+';\n'+read('bridge.js')+'\n'+read('photos.js')+'</script></body>')
 fs.mkdirSync('../../build/native',{recursive:true})

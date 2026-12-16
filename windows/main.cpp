@@ -59,6 +59,7 @@ LRESULT CALLBACK Proc(HWND w,UINT m,WPARAM a,LPARAM b){
         unique_ptr<photos::Job> job((photos::Job*)b);
         photos::choose(move(*job));return 0;
     }
+    if((m==WM_CLOSE||(m==WM_SIZE&&a==SIZE_MINIMIZED))&&web)web->PostWebMessageAsString(L"hidden");
     if(m==WM_SIZE){if(a!=SIZE_MINIMIZED)resize();return 0;}
     if(m==WM_CLOSE){ShowWindow(w,SW_HIDE);return 0;}
     if(m==TRAY){

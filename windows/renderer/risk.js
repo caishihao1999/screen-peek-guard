@@ -4,17 +4,25 @@ function overlap(a,b){
   return i/(area(a)+area(b)-i||1)
 }
 class Risk {
-  reset(){this.last=0;this.tracks=[];this.active=this.dismissed=false;this.missing=null}
-  constructor(){this.reset()}
-  update(faces,t,delay){
+  clearEvent(){this.last=0;this.tracks=[];this.trigger=this.active=this.dismissed=false;this.missing=null}
+  reset(){this.tracker.reset();this.clearEvent();this.faces=[]}
+  constructor(){this.tracker=new OwnerTracker();this.reset()}
+  update(input,t,delay,selecting=false){
+    const faces=this.faces=uniqueFaces(input)
+    const {owner,source}=this.tracker.update(faces,t)
+    this.trigger=false
+    for(const f of faces){f.owner=f===owner;f.watch=false}
+    if(!source)this.clearEvent()
+    if(!owner||selecting){
+      this.tracks=[]
+      this.missing=null
+      return false
+    }
     if(t-this.last>500)this.tracks=[]
     this.last=t
-    const weight=f=>.7*f.area+.3*(1-Math.hypot(f.x+f.r-1,f.y+f.b-1)/Math.SQRT2)
-    const owner=faces.reduce((a,b)=>!a||weight(b)>weight(a)?b:a,null)
     const old=this.tracks
     this.tracks=[]
     for(const f of faces){
-      f.owner=f===owner
       f.watch=!f.owner&&f.area>=.01&&Math.abs(f.yaw)<35&&Math.abs(f.pitch)<25
       if(!f.watch)continue
       old.sort((a,b)=>overlap(b,f)-overlap(a,f))
@@ -23,7 +31,7 @@ class Risk {
     }
     if(this.tracks.length){
       this.missing=null
-      if(this.tracks.some(f=>t-f.since>=delay))this.active=true
+      if(!this.active&&this.tracks.some(f=>t-f.since>=delay))this.trigger=this.active=true
     }else{
       if(this.missing===null)this.missing=t
       if(t-this.missing>=1000)this.active=this.dismissed=false
