@@ -12,8 +12,11 @@ const body=$('body')
 body.checked=pref('body')!=='false'
 body.onchange=()=>{pref('body',body.checked);if(stream||starting){stop();start()}}
 const delay=$('delay'),device=$('device')
-delay.value=pref('delay')||.8
-delay.oninput=()=>{$('seconds').textContent=Number(delay.value).toFixed(1)+' 秒';pref('delay',delay.value)}
+delay.value=pref('delay')??.8
+delay.oninput=()=>{
+  $('seconds').textContent=delay.valueAsNumber===0?'0.0 秒 · 立即告警':delay.valueAsNumber.toFixed(1)+' 秒'
+  pref('delay',delay.value)
+}
 delay.oninput()
 for(const k of ['draw','sound']){
   $(k).checked=pref(k)==='true'||(k==='draw'&&pref(k)===null)
@@ -36,10 +39,16 @@ function alarm(test){
   }
   if($('notify').checked)send(test?'testNotice':'notice')
 }
-function display(){
+let shown=false,eyeSequence=Date.now()*1000
+function display(newEvent=false){
   const show=active||!!testTimer
-  $('alert').hidden=!show
-  $('alert').textContent=active?'◉　疑似有人看屏幕　×':'◉　测试告警　×'
+  if(show!==shown||newEvent){
+    shown=show
+    send((show?'alert:':'clear:')+(++eyeSequence))
+  }
+  $('alert').hidden=!show||selecting
+  const label=active?'◉　疑似有人看屏幕　×':'◉　测试告警　×'
+  if($('alert').textContent!==label)$('alert').textContent=label
   document.body.classList.toggle('risk',show)
   document.title=show?'● 屏幕提醒 · Peeker':title
 }
@@ -49,7 +58,7 @@ $('test').onclick=()=>{
   display();alarm(true)
 }
 $('alert').onclick=()=>{
-  if(active)risk.dismissed=true
+  if(active&&risk.active)risk.dismissed=true
   active=false;clearTimeout(testTimer);testTimer=null;display()
 }
 async function asset(file,mime='text/javascript'){
@@ -81,6 +90,7 @@ async function cameras(){
 }
 function stop(msg=''){
   finishPicking();hint()
+  clearTimeout(testTimer);testTimer=null
   run++;worker?.terminate();worker=null
   stream?.getTracks().forEach(t=>t.stop());stream=null
   video.srcObject=null;video.hidden=false;$('boxes').width=0
@@ -188,7 +198,13 @@ async function start(){
       $('count').textContent=risk.faces.length;$('ms').textContent=data.ms+' ms'
       total++
       if(now-last>=1000){$('fps').textContent=(total*1000/(now-last)).toFixed(1)+' FPS';total=0;last=now}
-      worker.postMessage({wait:Math.max(0,100+sent-now)})
+      // Align the next sample with a pending alert instead of waiting a full tick.
+      let wait=100+sent-performance.now()
+      if(!risk.active&&risk.tracks.length){
+        const due=Math.min(...risk.tracks.map(f=>f.since))+delay.value*1000
+        wait=Math.min(wait,due-performance.now())
+      }
+      worker.postMessage({wait:Math.max(0,wait)})
     }
     worker.postMessage({urls,body:body.checked})
   }catch(e){
@@ -199,9 +215,10 @@ device.onchange=()=>{pref('device',device.value);if(stream){stop();start()}}
 function evaluateFrame(faces,now,frame){
   const duration=delay.value*1000
   const next=risk.update(faces,now,duration,selecting),trigger=risk.trigger
+  active=next
+  display(trigger)
   trackingStatus(now)
   if(risk.tracker.expired&&!selecting)hint('手动锁定已失效，正在自动识别本人',5000)
-  active=next;display()
   if(trigger){
     const saved=captureEnabled&&capturePhoto(frame,risk.tracks.filter(f=>now-f.since>=duration))
     if(saved)saved.catch(photoError)
@@ -278,6 +295,7 @@ function finishPicking(){
   $('pickOwner').textContent='指定本人'
   $('manual').textContent='手动指定'
   hint()
+  display()
   trackingStatus(performance.now())
 }
 function chooseOwner(){

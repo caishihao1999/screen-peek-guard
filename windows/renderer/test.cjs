@@ -66,3 +66,40 @@ for(let t=100;t<=1800;t+=100){
 assert.strictEqual(risk.tracker.source,'MANUAL')
 assert(!hitFace([me,{...me}],{width:640,height:360,left:0,top:0},640,360,512,155))
 console.log('Owner tracking, loss, selection, duplicate and six layout tests passed')
+for(const ms of [0,100,200,300,400,800]){
+  risk.reset()
+  assert(!risk.update([me,peer],0,ms))
+  risk.tracker.select(me,10)
+  assert(!risk.update([me,{...peer,yaw:60}],20,ms))
+  if(ms)assert(!risk.update([me,peer],100,ms))
+  for(let dt=100;dt<ms;dt+=100)assert(!risk.update([me,peer],100+dt,ms))
+  assert(risk.update([me,peer],100+ms,ms)&&risk.trigger)
+  assert(risk.update([me,peer],200+ms,ms)&&!risk.trigger)
+}
+console.log('Immediate and timed alerts passed')
+for(const delay of [0,400,800]){
+  risk.reset()
+  risk.tracker.select(me,0)
+  let count=0
+  for(let i=0;i<100;i++){
+    const t=100+i*2100
+    for(let dt=0;dt<=delay;dt+=100){
+      assert.strictEqual(risk.update([me,peer],t+dt,delay),dt===delay)
+      if(risk.trigger)count++
+    }
+    if(i%2)risk.dismissed=true
+    risk.update([me],t+1000,delay)
+    assert.strictEqual(risk.state,i%2?'DISMISSED':'CLEARING')
+    risk.update([me],t+1900,delay)
+    if(i%3===0)assert(!risk.update([me],t+2000,delay))
+  }
+  assert.strictEqual(count,100)
+  console.log('Repeated alerts:',delay,'ms',count)
+}
+risk.reset()
+risk.tracker.select(me,0)
+risk.update([me,peer],100,0)
+risk.update([me],200,0)
+risk.update([],500,0)
+risk.update([me],1900,0)
+assert(risk.update([me,peer],2100,0)&&!risk.trigger)

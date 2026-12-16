@@ -33,8 +33,26 @@ void resize(){
     RECT rc; GetClientRect(app,&rc);
     if(controller)controller->put_Bounds(rc);
 }
+unsigned long long eyeSequence=0;
+bool eyeActive=false;
+void syncEye(bool show){
+    if(show){
+        SetLayeredWindowAttributes(eye,0,255,LWA_ALPHA);
+        SetWindowPos(eye,HWND_TOPMOST,(GetSystemMetrics(SM_CXSCREEN)-64)/2,28,64,32,SWP_NOACTIVATE|SWP_SHOWWINDOW);
+        UpdateWindow(eye);
+        SetTimer(eye,1,40,nullptr);
+        SetTimer(eye,2,500,nullptr);
+    }else{
+        KillTimer(eye,1);KillTimer(eye,2);ShowWindow(eye,SW_HIDE);
+    }
+    web->PostWebMessageAsString((L"eye:"+to_wstring(eyeSequence)+(IsWindowVisible(eye)?L":on":L":off")).c_str());
+}
 LRESULT CALLBACK EyeProc(HWND w,UINT m,WPARAM a,LPARAM b){
-    if(m==WM_LBUTTONDOWN){if(web)web->PostWebMessageAsString(L"dismiss");return 0;}
+    if(m==WM_LBUTTONDOWN){if(web)web->PostWebMessageAsString((L"dismiss:"+to_wstring(eyeSequence)).c_str());return 0;}
+    if(m==WM_TIMER&&a==2){
+        if(eyeActive&&!IsWindowVisible(w))syncEye(true);
+        return 0;
+    }
     if(m==WM_TIMER){
         SetLayeredWindowAttributes(w,0, BYTE(185+70*sin(GetTickCount64()/225.)),LWA_ALPHA);return 0;
     }
@@ -119,11 +137,14 @@ void setup(ICoreWebView2Environment* env){
             LPWSTR str=nullptr;if(FAILED(a->TryGetWebMessageAsString(&str)))return S_OK;
             wstring msg(str);CoTaskMemFree(str);
             if(msg.rfind(L"photo:",0)==0)photos::request(msg);
-            if(msg==L"alert"){
-                SetWindowPos(eye,HWND_TOPMOST,(GetSystemMetrics(SM_CXSCREEN)-64)/2,28,64,32,SWP_NOACTIVATE|SWP_SHOWWINDOW);
-                SetTimer(eye,1,40,nullptr);
+            if(msg.rfind(L"alert:",0)==0||msg.rfind(L"clear:",0)==0){
+                auto seq=wcstoull(msg.c_str()+6,nullptr,10);
+                if(seq>eyeSequence){
+                    eyeSequence=seq;
+                    eyeActive=msg[0]==L'a';
+                    syncEye(eyeActive);
+                }
             }
-            if(msg==L"clear"){KillTimer(eye,1);ShowWindow(eye,SW_HIDE);}
             if(!testing&&(msg==L"notice"||msg==L"testNotice")){
                 tray.uFlags=NIF_INFO;tray.dwInfoFlags=NIIF_INFO|NIIF_NOSOUND;
                 wcscpy_s(tray.szInfoTitle,L"Peeker · 屏幕提醒");
@@ -131,6 +152,9 @@ void setup(ICoreWebView2Environment* env){
                 Shell_NotifyIcon(NIM_MODIFY,&tray);
             }
             if(testing){
+                if(msg==L"hideEyeTest")ShowWindow(eye,SW_HIDE);
+                if(msg==L"checkEyeOn"&&!IsWindowVisible(eye))quit(7);
+                if(msg==L"checkEyeOff"&&IsWindowVisible(eye))quit(8);
                 if(msg.rfind(L"fail:",0)==0)
                     wofstream(photos::store.config.parent_path()/L"test.log")<<msg;
                 if(msg==L"ready")web->ExecuteScript(L"selfTest().catch(e=>send('fail:'+e))",nullptr);

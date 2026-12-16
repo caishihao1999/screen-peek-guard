@@ -4,7 +4,15 @@ function overlap(a,b){
   return i/(area(a)+area(b)-i||1)
 }
 class Risk {
-  clearEvent(){this.last=0;this.tracks=[];this.trigger=this.active=this.dismissed=false;this.missing=null}
+  clearEvent(){
+    this.last=0;this.tracks=[];this.trigger=this.active=this.dismissed=false
+    this.missing=this.paused=null
+  }
+  get state(){
+    if(this.dismissed)return 'DISMISSED'
+    if(this.active)return this.missing===null?'ALERTING':'CLEARING'
+    return this.tracks.length?'PENDING':'IDLE'
+  }
   reset(){this.tracker.reset();this.clearEvent();this.faces=[]}
   constructor(){this.tracker=new OwnerTracker();this.reset()}
   update(input,t,delay,selecting=false){
@@ -15,9 +23,15 @@ class Risk {
     if(!source)this.clearEvent()
     if(!owner||selecting){
       this.tracks=[]
-      this.missing=null
+      if(this.paused===null)this.paused=t
       return false
     }
+    if(this.paused!==null){
+      if(this.missing!==null)this.missing+=t-this.paused
+      this.paused=null
+    }
+    // A returning face can be the first frame past the release deadline.
+    if(this.missing!==null&&t-this.missing>=1000)this.clearEvent()
     if(t-this.last>500)this.tracks=[]
     this.last=t
     const old=this.tracks
@@ -32,10 +46,7 @@ class Risk {
     if(this.tracks.length){
       this.missing=null
       if(!this.active&&this.tracks.some(f=>t-f.since>=delay))this.trigger=this.active=true
-    }else{
-      if(this.missing===null)this.missing=t
-      if(t-this.missing>=1000)this.active=this.dismissed=false
-    }
+    }else if(this.active&&this.missing===null)this.missing=t
     return this.active&&!this.dismissed
   }
 }

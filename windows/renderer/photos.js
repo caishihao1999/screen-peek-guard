@@ -214,6 +214,7 @@ async function testPhotos(frame){
   $('draw').checked=false
   $('sound').checked=$('notify').checked=false
   $('test').click();$('alert').click()
+  expect(!shown,'test not latched')
   const face=x=>({x,r:x+.1,y:.3,b:.5,area:.02,yaw:0,pitch:0})
   function step(t,other=true){
     const faces=[{...face(.3),r:.7,area:.2}]
@@ -225,13 +226,40 @@ async function testPhotos(frame){
   for(let t=0;t<800;t+=100)expect(!step(t),'early')
   const first=await step(800)
   expect(first&&records.length===1,'first')
+  expect(shown,'visible on trigger')
   for(let t=900;t<=31000;t+=100)expect(!step(t),'duplicate')
   $('alert').click()
+  expect(!shown,'acknowledged')
   expect(!step(31100),'dismiss')
   step(31200,false);step(32300,false)
   album.showModal()
   for(let t=32400;t<33200;t+=100)step(t)
   const second=await step(33200)
+  send('checkEyeOn')
+  step(33300,false);step(34400,false)
+  expect(!risk.active&&!shown,'automatic clear')
+  send('checkEyeOff')
+  delay.value=0
+  const third=await step(34500)
+  expect(third&&records.length===3&&shown,'third capture')
+  send('hideEyeTest')
+  await new Promise(resolve=>setTimeout(resolve,850))
+  send('checkEyeOn')
+  await nativePhoto('delete',third)
+  captureEnabled=false
+  evaluateFrame([],34600,frame)
+  expect(!shown,'lost owner')
+  step(34700)
+  expect(shown&&!risk.trigger,'resume without duplicate')
+  for(let t=35000;t<50000;t+=1500){
+    step(t,false);step(t+1000,false)
+    send('checkEyeOff')
+    step(t+1100)
+    expect(shown&&risk.trigger,'repeat')
+    send('clear:'+(eyeSequence-1))
+    send('checkEyeOn')
+  }
+  captureEnabled=true
   await refreshPhotos()
   expect(second&&records.length===2&&gallery.querySelectorAll('article').length===2,'rearm')
   const thumb=await nativePhoto('thumb',first)

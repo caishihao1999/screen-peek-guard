@@ -19,7 +19,7 @@
 </section>
 <aside><h2>监测设置</h2>
 <label for="device">摄像头</label><select id="device"><option value="">自动选择物理摄像头</option></select>
-<label for="delay">持续朝向屏幕 <output id="seconds"></output></label><input id="delay" type="range" min="0.4" max="3" step="0.1">
+<label for="delay">持续朝向屏幕 <output id="seconds"></output></label><input id="delay" type="range" min="0" max="3" step="0.1">
 <div class="tracking">
   <div class="head"><strong>本人跟踪</strong><span id="ownerSource"></span></div>
   <div id="ownerState">待机</div>
@@ -49,7 +49,7 @@
   <div class="tools"><button id="larger">放大</button><button id="smaller">缩小</button><button id="resetZoom">还原</button><button id="locate">打开所在位置</button><button id="remove" class="danger">删除图片</button></div>
 </dialog>
 <dialog id="credits" aria-labelledby="aboutTitle">
-  <div class="head"><h2 id="aboutTitle">关于 Peeker Lite 1.0.0.2</h2><form method="dialog"><button>关闭</button></form></div>
+  <div class="head"><h2 id="aboutTitle">关于 Peeker Lite 1.0.0.4</h2><form method="dialog"><button>关闭</button></form></div>
   <p>由 caishihao1999 维护 · 感谢 silhovette 的 Peeker 项目</p>
   <select id="noticeName" aria-label="第三方许可文件"></select>
   <pre id="noticeText" tabindex="0"></pre>

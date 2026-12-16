@@ -11,19 +11,19 @@ $('about').onclick=()=>{
   chooser.onchange()
   credits.showModal()
 }
-let shown=false
-new MutationObserver(()=>{
-  const show=!$('alert').hidden
-  if(show!==shown){shown=show;send(show?'alert':'clear')}
-}).observe($('alert'),{attributes:true,attributeFilter:['hidden']})
 $('notify').checked=pref('nativeNotify')==='true'
 $('notify').onchange=()=>pref('nativeNotify',$('notify').checked)
 host.addEventListener('message',({data})=>{
   if(data==='about')$('about').click()
-  if(data==='dismiss')$('alert').click()
+  if(data==='dismiss:'+eyeSequence)$('alert').click()
+  if(data==='eye:'+eyeSequence+':off'&&shown)display(true)
   if(data==='toggle')$('start').click()
 })
 async function selfTest(){
+  const previous=delay.value
+  delay.value=0;delay.oninput()
+  if(delay.valueAsNumber!==0||pref('delay')!=='0'||!$('seconds').textContent.includes('立即告警'))throw Error('zero delay')
+  delay.value=previous;delay.oninput()
   stream=new MediaStream()
   video.hidden=true
   $('draw').checked=false
